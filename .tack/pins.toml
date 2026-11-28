@@ -12,6 +12,7 @@ nix = "gh:NixOS/nixpkgs/{path}"
 nixpkgs = "nixpkgs"
 flake-utils = "flake-utils"
 systems = "flake-utils/systems"
+go = "go"
 
 [omit_inputs]
 names = ["flake-compat"]
@@ -24,3 +25,11 @@ url = "gh:numtide/flake-utils"
 
 [inputs.kranix]
 url = "kra:kranix"
+
+# Go toolchain: nixpkgs lags Go releases, so follow go.dev's newest stable tag.
+[inputs.go]
+url = "https://go.dev/dl/go{version}.src.tar.gz"
+type = "fixed"
+unpack = "tarball"
+tag = "go{version}"
+tags_from = "gh:golang/go"
