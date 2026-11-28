@@ -2,82 +2,62 @@
   description = "hvor - where am I webpage";
 
   # Inputs are tack pins (.tack/pins.toml); `tack update` moves them.
+  # Placeholders so plain flakes can `follows` them (manic-systems/tack#260).
+  inputs = {
+    empty = {
+      url = "file+https://raw.githubusercontent.com/NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356/nixos/tests/empty-file";
+      flake = false;
+    };
+    nixpkgs.follows = "empty";
+    go.follows = "empty";
+    flake-utils.follows = "empty";
+  };
+
   outputs =
-    { self, ... }@args:
+    args:
     let
-      inputs = (import ./.tack) { overrides = args.tackOverrides or { }; };
+      inputs = (import ./.tack) {
+        overrides = args.tackOverrides or { };
+        flakeInputs = args;
+      };
       inherit (inputs) nixpkgs flake-utils kranix;
-      hvorVersion = if (self ? shortRev) then self.shortRev else "dev";
-      vendorHash = "sha256-mMSOULeVth8K5sv+eXsaXP+lrDz60chf8HMFSCM6eqE=";
+      kn = kranix.lib;
+      callApp = pkgs: kn.callGoApp pkgs inputs.go ./package.nix { };
+      common = pkgs: {
+        inherit pkgs;
+        root = ./.;
+        pname = "hvor";
+        inherit (callApp pkgs) vendorHash;
+        goSource = inputs.go;
+        embedDirs = [ ./static ];
+        extraSrc = [ ./input.css ];
+        package = callApp pkgs;
+      };
     in
     {
-      overlays.default =
-        _: prev:
-        let
-          pkgs = nixpkgs.legacyPackages.${prev.stdenv.hostPlatform.system};
-        in
-        {
-          hvor = pkgs.callPackage (
-            { buildGoLatestModule }:
-            buildGoLatestModule {
-              pname = "hvor";
-              version = hvorVersion;
-              src = pkgs.nix-gitignore.gitignoreSource [ ] ./.;
-
-              patchPhase = ''
-                ${pkgs.tailwindcss_4}/bin/tailwindcss --input ./input.css --output ./static/tailwind.css
-              '';
-
-              inherit vendorHash;
-            }
-          ) { };
-
-          # gofumpt and goimports (gotools) ship wrapped with the `go` they were
-          # built against. That `go` must be at least the go.mod directive, or
-          # GOTOOLCHAIN=auto tries to fetch a toolchain from inside the
-          # network-less treefmt sandbox. golangci-lint and gopls already track
-          # the latest Go upstream, so they need no override.
-          gofumpt = prev.gofumpt.override { buildGoModule = pkgs.buildGoLatestModule; };
-          gotools = prev.gotools.override {
-            buildGoModule = pkgs.buildGoLatestModule;
-            go = pkgs.go_latest;
-          };
-        };
+      overlays.default = final: _: { hvor = callApp final; };
     }
     # eachDefaultSystem still lists x86_64-darwin, which nixpkgs 26.11 dropped:
     # evaluating any output for it throws.
     // flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ] (
       system:
       let
-        pkgs = import nixpkgs {
-          overlays = [ self.overlays.default ];
-          inherit system;
-        };
-        kn = kranix.lib;
-        common = {
-          inherit pkgs;
-          root = ./.;
-          pname = "hvor";
-          version = hvorVersion;
-          inherit vendorHash;
-          goPkg = pkgs.go_latest;
-          embedDirs = [ (./. + "/static") ];
-        };
-        buildDeps = with pkgs; [
-          git
-          go_latest
+        pkgs = nixpkgs.legacyPackages.${system};
+        c = common pkgs;
+        hvor = callApp pkgs;
+        dev = kn.goDevTools c;
+        buildDeps = [
+          pkgs.git
+          dev.go
         ];
-        devDeps =
-          with pkgs;
-          buildDeps
-          ++ [
-            golangci-lint
-            gofumpt
-            gopls
-            prek
-            entr
-            tailwindcss_4
-          ];
+        devDeps = buildDeps ++ [
+          dev.golangci-lint
+          dev.gofumpt
+          dev.gopls
+          pkgs.prek
+          pkgs.entr
+          pkgs.tailwindcss_4
+        ];
       in
       {
         # `nix develop`
@@ -97,31 +77,30 @@
         };
 
         # `nix build`
-        packages = with pkgs; {
+        packages = {
           inherit hvor;
           default = hvor;
         };
 
-        formatter = kn.formatter common;
+        formatter = kn.formatter c;
 
         checks = {
-          build = kn.goBuild common;
-          gotest = kn.goTest common;
-          golangci-lint = kn.goLint common;
-          formatting = kn.goFormat common;
+          build = hvor;
+          golangci-lint = kn.goLint c;
+          formatting = kn.goFormat c;
         };
 
         # `nix run`
         apps =
           let
             # mkApp drops meta, and `nix flake check` warns on apps without it.
-            hvor = flake-utils.lib.mkApp { drv = pkgs.hvor; } // {
+            app = flake-utils.lib.mkApp { drv = hvor; } // {
               meta.description = "Run the hvor web server";
             };
           in
           {
-            inherit hvor;
-            default = hvor;
+            hvor = app;
+            default = app;
           };
       }
     )
@@ -146,7 +125,8 @@
                 description = ''
                   hvor package to use
                 '';
-                default = pkgs.hvor;
+                default = callApp pkgs;
+                defaultText = literalExpression "hvor built with the flake's pinned Go on this system's pkgs";
               };
 
               user = mkOption {
