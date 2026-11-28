@@ -1,6 +1,6 @@
 module github.com/kradalby/hvor
 
-go 1.27.0
+go 1.27.4
 
 require (
 	github.com/arran4/golang-ical v0.3.6
