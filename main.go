@@ -497,6 +497,9 @@ func main() {
 		web.WithControlURL(*controlURL),
 		web.WithVerbose(*verbose),
 		web.WithStdLogger(logger),
+		// Any tailnet user may read the page, so a rebound DNS name in their
+		// browser must not.
+		web.WithTailnetHostCheck(),
 	)
 	if err != nil {
 		log.Fatalf("kraweb: %s", err)
