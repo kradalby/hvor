@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta content="initial-scale=1,maximum-scale=1,user-scalable=no" name="viewport">
+<meta content="no-referrer" name="referrer">
+<title>hvor</title>
+<meta content="noindex" name="robots">
+<meta content="website" property="og:type">
+<meta content="hvor" property="og:site_name">
+<meta content="hvor" property="og:title">
+<meta content="summary" name="twitter:card">
+<link href="/static/tailwind.css?v=HASH" rel="stylesheet">
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.31.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.31.0/mapbox-gl.js">
+</script>
+<script src="https://unpkg.com/@turf/turf@7/turf.min.js">
+</script>
+<script async data-website-id="0de65a1e-5275-4e39-a78e-364e704c0867" src="https://umami.kradalby.no/script.js">
+</script>
+<script src="https://unpkg.com/htmx.org@2.0.11">
+</script>
+</head>
+<body>
+<div class="w-full md:w-2/3 lg:w-1/2 mx-auto">
+<nav>
+<a href="/">
+<span class="p-4 flex items-center">
+<img class="h-12 md:h-16 mr-4" src="/static/location.svg?v=HASH">
+<h1 class="text-3xl md:text-4xl text-gray-700 uppercase">Hvor</h1>
+</span>
+</a>
+</nav>
+<main class="px-4 py-6">
+<div class="mt-4 h-72" id="map">
+</div>
+<div class="mt-5">
+<p class="font-bold text-xl">Oslo</p>
+<div class="text-gray-700 mt-1">
+<p>Home</p>
+<p>for a while</p>
+</div>
+<div class="flex justify-end flex-col md:flex-row mt-4 text-gray-600 text-right">
+<p class="text-sm">Wednesday 01. January 2025</p>
+<p class="text-sm md:mx-1">to</p>
+<p class="text-sm">Thursday 02. January 2025</p>
+</div>
+</div>
+<div>
+<h2 class="text-2xl md:text-3xl text-gray-600 mt-12">Next</h2>
+<div>
+<div class="mt-5">
+<p class="font-bold text-xl">Event 1</p>
+<div class="text-gray-700 mt-1">
+</div>
+<div class="flex justify-end flex-col md:flex-row mt-4 text-gray-600 text-right">
+<p class="text-sm">Wednesday 08. January 2025</p>
+<p class="text-sm md:mx-1">to</p>
+<p class="text-sm">Thursday 09. January 2025</p>
+</div>
+</div>
+<div class="mt-5">
+<p class="font-bold text-xl">Event 2</p>
+<div class="text-gray-700 mt-1">
+</div>
+<div class="flex justify-end flex-col md:flex-row mt-4 text-gray-600 text-right">
+<p class="text-sm">Wednesday 15. January 2025</p>
+<p class="text-sm md:mx-1">to</p>
+<p class="text-sm">Thursday 16. January 2025</p>
+</div>
+</div>
+<div class="mt-5">
+<p class="font-bold text-xl">Event 3</p>
+<div class="text-gray-700 mt-1">
+</div>
+<div class="flex justify-end flex-col md:flex-row mt-4 text-gray-600 text-right">
+<p class="text-sm">Wednesday 22. January 2025</p>
+<p class="text-sm md:mx-1">to</p>
+<p class="text-sm">Thursday 23. January 2025</p>
+</div>
+</div>
+<div class="mt-5">
+<p class="font-bold text-xl">Event 4</p>
+<div class="text-gray-700 mt-1">
+</div>
+<div class="flex justify-end flex-col md:flex-row mt-4 text-gray-600 text-right">
+<p class="text-sm">Wednesday 29. January 2025</p>
+<p class="text-sm md:mx-1">to</p>
+<p class="text-sm">Thursday 30. January 2025</p>
+</div>
+</div>
+<div class="mt-5">
+<p class="font-bold text-xl">Event 5</p>
+<div class="text-gray-700 mt-1">
+</div>
+<div class="flex justify-end flex-col md:flex-row mt-4 text-gray-600 text-right">
+<p class="text-sm">Wednesday 05. February 2025</p>
+<p class="text-sm md:mx-1">to</p>
+<p class="text-sm">Thursday 06. February 2025</p>
+</div>
+</div>
+<div class="italic text-blue-400 underline" hx-get="/future?from=5&amp;to=10" hx-swap="outerHTML" hx-target="#replaceMefuture" id="replaceMefuture">load more...</div>
+</div>
+</div>
+<div>
+<h2 class="text-2xl md:text-3xl text-gray-600 mt-12">Past</h2>
+<div>
+<div class="mt-5">
+<p class="font-bold text-xl">Event 1</p>
+<div class="text-gray-700 mt-1">
+</div>
+<div class="flex justify-end flex-col md:flex-row mt-4 text-gray-600 text-right">
+<p class="text-sm">Wednesday 08. January 2025</p>
+<p class="text-sm md:mx-1">to</p>
+<p class="text-sm">Thursday 09. January 2025</p>
+</div>
+</div>
+<div class="mt-5">
+<p class="font-bold text-xl">Event 2</p>
+<div class="text-gray-700 mt-1">
+</div>
+<div class="flex justify-end flex-col md:flex-row mt-4 text-gray-600 text-right">
+<p class="text-sm">Wednesday 15. January 2025</p>
+<p class="text-sm md:mx-1">to</p>
+<p class="text-sm">Thursday 16. January 2025</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+<footer class="px-4 py-6 text-sm text-gray-400">Last updated: Saturday 01. March 2025 12:00</footer>
+<script>
+mapboxgl.accessToken = 'token';
+
+let center = [10.75, 59.91]
+const map = new mapboxgl.Map({
+  container: 'map',
+  style: 'mapbox://styles/mapbox/streets-v12',
+  center: center,
+  scrollZoom: false,
+  zoom: 9,
+  minZoom: 9,
+});
+
+map.on('load', function() {
+  let radius = 5.000000;
+  let options = {steps: 4, units: 'kilometers', properties: {}};
+  let circle = turf.circle(center, radius, options);
+  console.log(circle.geometry.coordinates);
+
+  map.fitBounds(new mapboxgl.LngLatBounds(circle.geometry.coordinates[0][0], circle.geometry.coordinates[0][2]), {padding: 50});
+})
+</script>
+</div>
+</body>
+</html>

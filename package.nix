@@ -15,9 +15,10 @@ buildGoModule {
       (lib.fileset.fileFilter (f: f.hasExt "go") ./.)
       ./static
       ./input.css
+      ./testdata
     ];
   };
-  vendorHash = "sha256-buaaJ1YwHqXPwxmn11iWpXRFENeGvLwtknlsdjXntfI=";
+  vendorHash = "sha256-5n6oMRZlFz/G4JD+Ww2dd4KPdpnouWFnHvkciQfqJfg=";
   nativeBuildInputs = [ tailwindcss_4 ];
   preBuild = ''
     tailwindcss --input ./input.css --output ./static/tailwind.css
