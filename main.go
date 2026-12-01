@@ -20,7 +20,9 @@ import (
 	"time"
 
 	ics "github.com/arran4/golang-ical"
+	"github.com/chasefleming/elem-go"
 	"github.com/kradalby/kra/assets"
+	"github.com/kradalby/kra/render"
 	"github.com/kradalby/kra/web"
 	"tailscale.com/client/local"
 	"tailscale.com/types/logger"
@@ -333,6 +335,7 @@ type hvor struct {
 	mapboxToken string
 	tsLocal     *local.Client
 	static      *assets.Set
+	pages       *render.Store
 	logf        logger.Logf
 }
 
@@ -364,6 +367,7 @@ func (h *hvor) updateCalendar() error {
 	}
 
 	h.snap.Store(&snapshot{calPage: p, lastFetch: time.Now()})
+	h.pages.Invalidate()
 
 	return nil
 }
@@ -403,9 +407,19 @@ func (h *hvor) handler() http.Handler {
 
 		// TODO(kradalby): use from for metrics
 
-		s := h.snap.Load()
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(hvorPage(h.static, s.calPage, h.mapboxToken, s.lastFetch).Render()))
+		pg, err := h.pages.Get(r.Context(), "/", func(context.Context) (*elem.Element, error) {
+			s := h.snap.Load()
+
+			return hvorPage(h.static, s.calPage, h.mapboxToken, s.lastFetch), nil
+		})
+		if err != nil {
+			h.logf("rendering page: %s", err)
+			http.Error(w, "rendering page failed", http.StatusInternalServerError)
+
+			return
+		}
+
+		pg.ServeHTTP(w, r)
 	})
 }
 
@@ -501,6 +515,7 @@ func main() {
 	h := hvor{
 		url:         *calendarURL,
 		static:      static,
+		pages:       render.New(nil),
 		tokens:      toks,
 		mapboxToken: *mapboxToken,
 		logf:        logger.Printf,

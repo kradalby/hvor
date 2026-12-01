@@ -5,7 +5,9 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -13,6 +15,7 @@ import (
 	ics "github.com/arran4/golang-ical"
 	"github.com/kradalby/kra/assets"
 	"github.com/kradalby/kra/golden"
+	"github.com/kradalby/kra/render"
 )
 
 // ============================================================
@@ -419,6 +422,58 @@ func TestHvorPage(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			golden.HTML(t, "page/"+tc.name, hvorPage(testAssets(t), tc.p, "token", fetched).Render())
 		})
+	}
+}
+
+// The page is cached, so a calendar refresh must drop it, and the cache must
+// never answer before the token check.
+func TestHandlerServesFreshPage(t *testing.T) {
+	var summary atomic.Value
+	summary.Store("Before")
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		cal := ics.NewCalendar()
+		now := time.Now()
+		addAllDayEvent(cal, "e1", now.AddDate(0, 0, -1), now.AddDate(0, 0, 1), summary.Load().(string))
+		_, _ = io.WriteString(w, cal.Serialize())
+	}))
+	defer srv.Close()
+
+	h := &hvor{
+		url:    srv.URL,
+		tokens: parseTokens("t"),
+		static: testAssets(t),
+		pages:  render.New(nil),
+		logf:   t.Logf,
+	}
+
+	get := func(target string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		h.handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+
+		return rec
+	}
+
+	if err := h.updateCalendar(); err != nil {
+		t.Fatal(err)
+	}
+
+	if rec := get("/?from=t"); !strings.Contains(rec.Body.String(), "Before") {
+		t.Fatalf("first page: %d %q", rec.Code, rec.Body.String())
+	}
+
+	if rec := get("/?from=wrong"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("bad token got %d, want 401", rec.Code)
+	}
+
+	summary.Store("After")
+
+	if err := h.updateCalendar(); err != nil {
+		t.Fatal(err)
+	}
+
+	if rec := get("/?from=t"); !strings.Contains(rec.Body.String(), "After") {
+		t.Fatalf("page after refresh is stale: %q", rec.Body.String())
 	}
 }
 

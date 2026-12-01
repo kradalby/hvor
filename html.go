@@ -6,8 +6,8 @@ import (
 
 	. "github.com/chasefleming/elem-go" //nolint
 	a "github.com/chasefleming/elem-go/attrs"
-	x "github.com/chasefleming/elem-go/htmx"
 	"github.com/kradalby/kra/assets"
+	"github.com/kradalby/kra/htmx"
 	"github.com/kradalby/kra/seo"
 )
 
@@ -58,7 +58,7 @@ func BasePage(st *assets.Set, props a.Props, children ...Node) *Element {
 				a.Async:           "true",
 				"data-website-id": "0de65a1e-5275-4e39-a78e-364e704c0867",
 			}),
-			Script(a.Props{a.Src: "https://unpkg.com/htmx.org@2.0.11"}),
+			Script(a.Props{a.Src: "https://unpkg.com/htmx.org@4.0.2/dist/htmx.min.js"}),
 		),
 		Body(
 			props,
@@ -238,13 +238,14 @@ func events(es pageEvents, typ string, from, to int) []Node {
 		return event(pe)
 	})
 
-	more := If[Node](to != len(es), Div(a.Props{
-		a.ID:       fmt.Sprintf("replaceMe%s", typ),
-		x.HXGet:    fmt.Sprintf("/%s?from=%d&to=%d", typ, to, to+5),
-		x.HXTarget: fmt.Sprintf("#replaceMe%s", typ),
-		x.HXSwap:   "outerHTML",
-		a.Class:    "italic text-blue-400 underline",
-	}, Text("load more...")), None())
+	more := If[Node](to != len(es), Div(htmx.HX{
+		Get:    fmt.Sprintf("/%s?from=%d&to=%d", typ, to, to+5),
+		Target: fmt.Sprintf("#replaceMe%s", typ),
+		Swap:   "outerHTML",
+	}.Apply(a.Props{
+		a.ID:    fmt.Sprintf("replaceMe%s", typ),
+		a.Class: "italic text-blue-400 underline",
+	}), Text("load more...")), None())
 
 	return append(events, more)
 }
