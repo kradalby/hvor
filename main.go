@@ -20,6 +20,7 @@ import (
 	"time"
 
 	ics "github.com/arran4/golang-ical"
+	"github.com/kradalby/kra/assets"
 	"github.com/kradalby/kra/web"
 	"tailscale.com/client/local"
 	"tailscale.com/types/logger"
@@ -331,6 +332,7 @@ type hvor struct {
 	snap        atomic.Pointer[snapshot]
 	mapboxToken string
 	tsLocal     *local.Client
+	static      *assets.Set
 	logf        logger.Logf
 }
 
@@ -403,7 +405,7 @@ func (h *hvor) handler() http.Handler {
 
 		s := h.snap.Load()
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(hvorPage(s.calPage, h.mapboxToken, s.lastFetch).Render()))
+		_, _ = w.Write([]byte(hvorPage(h.static, s.calPage, h.mapboxToken, s.lastFetch).Render()))
 	})
 }
 
@@ -462,7 +464,7 @@ func (h *hvor) past() http.Handler {
 }
 
 //go:embed all:static
-var staticAssets embed.FS
+var staticFS embed.FS
 
 func main() {
 	flag.Parse()
@@ -486,8 +488,19 @@ func main() {
 		log.Fatalf("kraweb: %s", err)
 	}
 
+	static, err := assets.New(staticFS, assets.Config{
+		Prefix:   "/static/",
+		Roots:    []string{"static"},
+		Required: []string{"tailwind.css"},
+		Missing:  "run: tailwindcss --input ./input.css --output ./static/tailwind.css",
+	})
+	if err != nil {
+		log.Fatalf("assets: %s", err)
+	}
+
 	h := hvor{
 		url:         *calendarURL,
+		static:      static,
 		tokens:      toks,
 		mapboxToken: *mapboxToken,
 		logf:        logger.Printf,
@@ -508,9 +521,7 @@ func main() {
 
 	go h.updater(ctx)
 
-	staticFS := http.FS(staticAssets)
-	fs := http.FileServer(staticFS)
-	k.Handle("/static/", fs)
+	k.Handle("/static/", static.Handler())
 
 	k.Handle("/", h.handler())
 	k.Handle("/future", h.future())

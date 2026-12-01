@@ -7,6 +7,8 @@ import (
 	. "github.com/chasefleming/elem-go" //nolint
 	a "github.com/chasefleming/elem-go/attrs"
 	x "github.com/chasefleming/elem-go/htmx"
+	"github.com/kradalby/kra/assets"
+	"github.com/kradalby/kra/seo"
 )
 
 var (
@@ -14,7 +16,11 @@ var (
 	dateTimeFormat string = "Monday 02. January 2006 15:04"
 )
 
-func BasePage(props a.Props, children ...Node) *Element {
+// A token link works from anywhere; noindex keeps a leaked one out of
+// search results. Tags fails only on JSON-LD, which this has none of.
+var headTags, _ = seo.Tags("", seo.Meta{SiteName: "hvor", NoIndex: true})
+
+func BasePage(st *assets.Set, props a.Props, children ...Node) *Element {
 	content := Html(
 		a.Props{
 			a.Lang: "en",
@@ -32,10 +38,10 @@ func BasePage(props a.Props, children ...Node) *Element {
 				a.Name:    "referrer",
 				a.Content: "no-referrer",
 			}),
-			Title(nil, Text("hvor")),
+			Fragment(headTags...),
 			Link(a.Props{
 				a.Rel:  "stylesheet",
-				a.Href: "static/tailwind.css",
+				a.Href: st.URL("tailwind.css"),
 			}),
 			Link(a.Props{
 				a.Rel:  "stylesheet",
@@ -63,7 +69,7 @@ func BasePage(props a.Props, children ...Node) *Element {
 	return content
 }
 
-func hvorPage(p *page, mapboxToken string, lastFetch time.Time) *Element {
+func hvorPage(st *assets.Set, p *page, mapboxToken string, lastFetch time.Time) *Element {
 	var mapElement *Element
 
 	// A nil *Element child panics in Render; None renders nothing.
@@ -118,6 +124,7 @@ map.on('load', function() {
 	}
 
 	return BasePage(
+		st,
 		nil,
 		Div(
 			a.Props{
@@ -136,7 +143,7 @@ map.on('load', function() {
 						Img(
 							a.Props{
 								a.Class: "h-12 md:h-16 mr-4",
-								a.Src:   "./static/location.svg",
+								a.Src:   st.URL("location.svg"),
 							},
 						),
 						H1(

@@ -5,12 +5,14 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	ics "github.com/arran4/golang-ical"
+	"github.com/kradalby/kra/assets"
+	"github.com/kradalby/kra/golden"
 )
 
 // ============================================================
@@ -384,10 +386,39 @@ func TestEventsClampTo(t *testing.T) {
 	}
 }
 
-func TestHvorPageUnknownLocation(t *testing.T) {
-	out := hvorPage(&page{}, "token", time.Now()).Render()
-	if !strings.Contains(out, "Unknown whereabouts") {
-		t.Error("expected unknown whereabouts placeholder")
+// testAssets stands in for static/: tailwind.css is built, not committed.
+func testAssets(t *testing.T) *assets.Set {
+	t.Helper()
+
+	st, err := assets.New(fstest.MapFS{
+		"static/tailwind.css": {Data: []byte("body{}")},
+		"static/location.svg": {Data: []byte("<svg/>")},
+	}, assets.Config{Prefix: "/static/", Roots: []string{"static"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return st
+}
+
+func TestHvorPage(t *testing.T) {
+	fetched := time.Date(2025, 3, 1, 12, 0, 0, 0, time.UTC)
+	evs := makePageEvents(7)
+	here := evs[0]
+	here.Summary = "Oslo"
+	here.Description = []string{"Home", "for a while"}
+	here.Location = &appleLocation{Title: "Oslo, Norway", Radius: 5000, Latitude: "59.91", Longitude: "10.75"}
+
+	for _, tc := range []struct {
+		name string
+		p    *page
+	}{
+		{"unknown", &page{}},
+		{"located", &page{Current: &here, Past: evs[1:3], Future: evs[1:]}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			golden.HTML(t, "page/"+tc.name, hvorPage(testAssets(t), tc.p, "token", fetched).Render())
+		})
 	}
 }
 
