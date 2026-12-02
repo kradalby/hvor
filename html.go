@@ -8,6 +8,7 @@ import (
 	a "github.com/chasefleming/elem-go/attrs"
 	"github.com/kradalby/kra/assets"
 	"github.com/kradalby/kra/htmx"
+	"github.com/kradalby/kra/htmxjs"
 	"github.com/kradalby/kra/seo"
 )
 
@@ -58,7 +59,7 @@ func BasePage(st *assets.Set, props a.Props, children ...Node) *Element {
 				a.Async:           "true",
 				"data-website-id": "0de65a1e-5275-4e39-a78e-364e704c0867",
 			}),
-			Script(a.Props{a.Src: "https://unpkg.com/htmx.org@4.0.2/dist/htmx.min.js"}),
+			htmxjs.Script(),
 		),
 		Body(
 			props,
