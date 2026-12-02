@@ -22,6 +22,7 @@ import (
 	ics "github.com/arran4/golang-ical"
 	"github.com/chasefleming/elem-go"
 	"github.com/kradalby/kra/assets"
+	"github.com/kradalby/kra/htmxjs"
 	"github.com/kradalby/kra/render"
 	"github.com/kradalby/kra/web"
 	"tailscale.com/client/local"
@@ -540,6 +541,7 @@ func main() {
 	go h.updater(ctx)
 
 	k.Handle("/static/", static.Handler())
+	k.Handle("GET "+htmxjs.Prefix, htmxjs.Handler())
 
 	k.Handle("/", h.handler())
 	k.Handle("/future", h.future())

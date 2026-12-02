@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/arran4/golang-ical v0.3.8
 	github.com/chasefleming/elem-go v0.37.0
-	github.com/kradalby/kra v0.0.0-20261201202351-cabbf50dd1d8
+	github.com/kradalby/kra v0.0.0-20261202211653-cb93f2bd1b55
 	tailscale.com v1.106.3
 )
 
