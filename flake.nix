@@ -156,6 +156,12 @@
                 default = false;
               };
 
+              listenHost = mkOption {
+                type = types.str;
+                default = "localhost";
+                description = "Address the public site listens on, for a reverse proxy on another host.";
+              };
+
               localhostPort = mkOption {
                 type = types.port;
                 default = 56664;
@@ -175,7 +181,7 @@
                 let
                   args = [
                     "--ts-key-path ${cfg.tailscaleKeyPath}"
-                    "--listen-addr localhost:${toString cfg.localhostPort}"
+                    "--listen-addr ${cfg.listenHost}:${toString cfg.localhostPort}"
                   ]
                   ++ lib.optionals cfg.verbose [ "--verbose" ];
                 in
