@@ -18,7 +18,7 @@ buildGoModule {
       ./testdata
     ];
   };
-  vendorHash = "sha256-5Lwg7JdOimyYdp15yTZ7zgmWHT8Af1r0JWMt9oiou0o=";
+  vendorHash = "sha256-t3RqdmYxUV+n7p9LmiUGl4LYXmlmQU29ysdiUO6Y6jA=";
   nativeBuildInputs = [ tailwindcss_4 ];
   preBuild = ''
     tailwindcss --input ./input.css --output ./static/tailwind.css
